@@ -137,7 +137,10 @@ HACS is the easiest way to install custom integrations.
 4. **Configure**:
    - **Name**: Friendly name for the virtual switch
    - **Target Device**: Select a device with a controllable entity (switch, light, or fan)
-5. **Submit**: The integration creates the virtual switch
+5. **Target Entity**: If the device has more than one switch, light, or fan, pick the one to control (the device's main entity is preselected)
+6. **Submit**: The integration creates the virtual switch
+
+To change the controlled entity later, open the entry under Settings → Devices & Services → Controllable and click **Configure**.
 
 ### Supported Entity Types
 
@@ -263,7 +266,8 @@ The integration intelligently filters devices and entities:
 
 **Entity Selection:**
 
-- Automatically selects the first switch/light/fan entity on the chosen device
+- Lets you pick the target entity when the device has several; defaults to the device's main entity (config and diagnostic entities, such as firmware auto-update or LED switches, are skipped)
+- `is_synced` updates whenever the target entity changes, including changes made outside the virtual switch
 - Falls back gracefully if entity becomes unavailable
 - Supports one virtual switch per device
 

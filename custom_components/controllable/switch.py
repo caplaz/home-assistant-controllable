@@ -9,17 +9,14 @@ from typing import Any
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import HomeAssistant, callback
-from homeassistant.helpers import device_registry as dr, entity_registry as er
+from homeassistant.const import STATE_OFF, STATE_ON
+from homeassistant.core import Event, EventStateChangedData, HomeAssistant, callback
+from homeassistant.helpers import device_registry as dr
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 
-from .const import (
-    ATTR_IS_SYNCED,
-    ATTR_TARGET_ENTITY,
-    CONF_NAME,
-    CONF_TARGET_DEVICE,
-    DOMAIN,
-)
+from .const import ATTR_IS_SYNCED, ATTR_TARGET_ENTITY, CONF_NAME, CONF_TARGET_DEVICE
+from .target import resolve_target
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -39,26 +36,14 @@ async def async_setup_entry(
         async_add_entities: Callback to add entities.
     """
     data = config_entry.data
-    name = data[CONF_NAME]
-    target_device = data[CONF_TARGET_DEVICE]
-
-    entity = ControllableSwitch(hass, config_entry.entry_id, name, target_device)
+    entity = ControllableSwitch(
+        hass,
+        config_entry.entry_id,
+        data[CONF_NAME],
+        data[CONF_TARGET_DEVICE],
+        resolve_target(hass, config_entry),
+    )
     async_add_entities([entity])
-
-    # Listen for target changes
-    if entity._target_entity:
-
-        @callback
-        def async_target_changed(event):
-            """Update sync status when target changes.
-
-            Args:
-                event: The custom event with entity_id.
-            """
-            if event.data.get("entity_id") == entity._target_entity:
-                entity.async_update_sync_status()
-
-        hass.bus.async_listen(f"{DOMAIN}_target_changed", async_target_changed)
 
 
 class ControllableSwitch(SwitchEntity):
@@ -69,7 +54,12 @@ class ControllableSwitch(SwitchEntity):
     """
 
     def __init__(
-        self, hass: HomeAssistant, entry_id: str, name: str, target_device: str
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        name: str,
+        target_device: str,
+        target_entity: str | None,
     ) -> None:
         """Initialize the switch.
 
@@ -77,35 +67,23 @@ class ControllableSwitch(SwitchEntity):
             hass: The Home Assistant instance.
             entry_id: The config entry ID.
             name: The name of the controllable switch.
-            target_device: The device ID to control.
+            target_device: The device ID the switch is grouped with.
+            target_entity: The entity ID to control.
         """
         self.hass = hass
         self._entry_id = entry_id
         self._name = name
         self._target_device = target_device
-        self._is_synced = True  # Assume synced initially
+        self._target_entity = target_entity
+        self._is_synced = False
         self._is_on: bool | None = None  # Internal state, separate from target
         self._attr_unique_id = f"{entry_id}_{name}"
         self._attr_name = name
         self._attr_device_class = SwitchDeviceClass.SWITCH
 
-        # Find target entity on the device
-        entity_reg = er.async_get(hass)
-        entities = entity_reg.entities.get_entries_for_device_id(target_device)
-        controllable_domains = {"switch", "light", "fan"}
-        target_entity_entry = next(
-            (e for e in entities if e.domain in controllable_domains), None
-        )
-        self._target_entity: str | None = None
-        if target_entity_entry:
-            self._target_entity = target_entity_entry.entity_id
-            _LOGGER.info(
-                "Controllable %s will control %s",
-                self._name,
-                self._target_entity,
-            )
+        if target_entity:
+            _LOGGER.info("Controllable %s will control %s", name, target_entity)
         else:
-            self._target_entity = None
             _LOGGER.error("No controllable entity found on device %s", target_device)
 
         # Get device info to properly associate with existing device
@@ -117,22 +95,54 @@ class ControllableSwitch(SwitchEntity):
                 "identifiers": device.identifiers,
                 "connections": device.connections,
             }
-            _LOGGER.info(
-                "Controllable %s associated with device %s using identifiers %s",
-                self._name,
-                target_device,
-                device.identifiers,
-            )
         else:
             _LOGGER.error("Device %s not found", target_device)
 
-        # Initialize internal state to match target
-        if self._target_entity:
-            target_state = self.hass.states.get(self._target_entity)
-            if target_state:
-                self._is_on = target_state.state == "on"
-            else:
-                self._is_on = False
+        # Initialize internal state to match target, if it already reports one
+        self._adopt_target_state()
+        self._compute_sync()
+
+    async def async_added_to_hass(self) -> None:
+        """Track the target entity so sync status follows external changes."""
+        if not self._target_entity:
+            return
+
+        @callback
+        def _target_changed(event: Event[EventStateChangedData]) -> None:
+            self._adopt_target_state()
+            self.async_update_sync_status()
+
+        self.async_on_remove(
+            async_track_state_change_event(
+                self.hass, [self._target_entity], _target_changed
+            )
+        )
+        # The target may have changed between construction and being added
+        self._adopt_target_state()
+        self._compute_sync()
+
+    def _target_on(self) -> bool | None:
+        """Return the target's on/off state, or None if it is not on or off."""
+        if not self._target_entity:
+            return None
+        state = self.hass.states.get(self._target_entity)
+        if state is None or state.state not in (STATE_ON, STATE_OFF):
+            return None
+        return state.state == STATE_ON
+
+    def _adopt_target_state(self) -> None:
+        """Take the target's state while this switch has none of its own yet.
+
+        At startup the target may not be loaded yet; the first on/off it
+        reports becomes the switch's starting state.
+        """
+        if self._is_on is None:
+            self._is_on = self._target_on()
+
+    def _compute_sync(self) -> None:
+        """Set is_synced: true only when the target reports the switch's state."""
+        target_on = self._target_on()
+        self._is_synced = target_on is not None and self._is_on == target_on
 
     @property
     def is_on(self) -> bool | None:
@@ -149,7 +159,10 @@ class ControllableSwitch(SwitchEntity):
         """
         self._is_on = True
         await self.hass.services.async_call(
-            "homeassistant", "turn_on", {"entity_id": self._target_entity}
+            "homeassistant",
+            "turn_on",
+            {"entity_id": self._target_entity},
+            blocking=True,
         )
         self.async_update_sync_status()
         self.async_write_ha_state()
@@ -164,7 +177,10 @@ class ControllableSwitch(SwitchEntity):
         """
         self._is_on = False
         await self.hass.services.async_call(
-            "homeassistant", "turn_off", {"entity_id": self._target_entity}
+            "homeassistant",
+            "turn_off",
+            {"entity_id": self._target_entity},
+            blocking=True,
         )
         self.async_update_sync_status()
         self.async_write_ha_state()
@@ -183,17 +199,6 @@ class ControllableSwitch(SwitchEntity):
 
     @callback
     def async_update_sync_status(self) -> None:
-        """Update the sync status based on current states.
-
-        Checks if the internal state matches the target entity's state.
-        """
-        if self._target_entity:
-            target_state = self.hass.states.get(self._target_entity)
-            if target_state:
-                real_state = target_state.state == "on"
-                self._is_synced = self._is_on == real_state
-            else:
-                self._is_synced = False
-        else:
-            self._is_synced = False
+        """Recompute the sync status and write the state."""
+        self._compute_sync()
         self.async_write_ha_state()

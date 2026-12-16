@@ -8,9 +8,9 @@ externally.
 import logging
 
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.core import Event, HomeAssistant, callback
+from homeassistant.core import HomeAssistant
 
-from .const import CONF_TARGET_ENTITY, DOMAIN
+from .const import DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -30,32 +30,16 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     hass.data.setdefault(DOMAIN, {})
     hass.data[DOMAIN][entry.entry_id] = entry.data
 
-    # Listen for state changes on target entities
-    @callback
-    def async_state_changed(event: Event) -> None:
-        """Handle state changes for target entities.
-
-        When a target entity changes state externally, notify the controllable
-        switches to update their sync status.
-
-        Args:
-            event: The state changed event.
-        """
-        entity_id = event.data.get("entity_id")
-        if entity_id in [
-            data[CONF_TARGET_ENTITY]
-            for data in hass.data[DOMAIN].values()
-            if CONF_TARGET_ENTITY in data
-        ]:
-            # Notify switches to update sync status
-            event_name = f"{DOMAIN}_target_changed"
-            event_data = {"entity_id": entity_id}
-            hass.bus.async_fire(event_name, event_data)
-
-    hass.bus.async_listen("state_changed", async_state_changed)
+    # Reload when the options change, so a newly chosen target takes effect
+    entry.async_on_unload(entry.add_update_listener(_async_update_listener))
 
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     return True
+
+
+async def _async_update_listener(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Reload the entry after its options were updated."""
+    await hass.config_entries.async_reload(entry.entry_id)
 
 
 async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
