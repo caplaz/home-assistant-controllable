@@ -6,26 +6,34 @@
         "description": "Configurar una entidad controlable",
         "data": {
           "name": "Nombre",
+          "target_device": "Dispositivo Objetivo"
+        }
+      },
+      "entity": {
+        "title": "Elige la entidad a controlar",
+        "description": "Este dispositivo tiene más de un interruptor, luz o ventilador. Elige el que debe manejar este controlable.",
+        "data": {
           "target_entity": "Entidad Objetivo"
         }
       }
     },
     "error": {
-      "invalid_target": "La entidad objetivo debe ser un interruptor, luz o ventilador."
+      "invalid_device": "El dispositivo debe tener al menos una entidad de interruptor, luz o ventilador.",
+      "invalid_target": "La entidad objetivo debe ser un interruptor, luz o ventilador del dispositivo seleccionado."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Configurar Controllable",
+        "description": "Elige qué entidad del dispositivo maneja este controlable.",
         "data": {
-          "name": "Nombre",
           "target_entity": "Entidad Objetivo"
         }
       }
     },
     "error": {
-      "invalid_target": "La entidad objetivo debe ser un interruptor, luz o ventilador."
+      "invalid_target": "La entidad objetivo debe ser un interruptor, luz o ventilador del dispositivo seleccionado."
     }
   }
 }

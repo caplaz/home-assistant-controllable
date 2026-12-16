@@ -66,8 +66,8 @@ async def test_unload_without_setup(hass: HomeAssistant):
         assert result is False
 
 
-async def test_state_change_listener(hass: HomeAssistant):
-    """Test that state change events are listened to."""
+async def test_setup_stores_entry_data(hass: HomeAssistant):
+    """Test that setup records the entry and unload removes it."""
     config_entry = MagicMock(spec=ConfigEntry)
     config_entry.entry_id = "test_entry"
     config_entry.domain = "controllable"
@@ -82,7 +82,6 @@ async def test_state_change_listener(hass: HomeAssistant):
     ):
         await async_setup_entry(hass, config_entry)
 
-        # Check that the listener was added (basic check)
         assert config_entry.entry_id in hass.data.get("controllable", {})
 
         with patch.object(

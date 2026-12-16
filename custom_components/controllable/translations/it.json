@@ -6,26 +6,34 @@
         "description": "Configura un'entità controllabile",
         "data": {
           "name": "Nome",
+          "target_device": "Dispositivo Target"
+        }
+      },
+      "entity": {
+        "title": "Scegli l'entità da controllare",
+        "description": "Questo dispositivo ha più di un interruttore, luce o ventilatore. Scegli quello che questo controllabile deve comandare.",
+        "data": {
           "target_entity": "Entità Target"
         }
       }
     },
     "error": {
-      "invalid_target": "L'entità target deve essere un interruttore, luce o ventilatore."
+      "invalid_device": "Il dispositivo deve avere almeno un'entità interruttore, luce o ventilatore.",
+      "invalid_target": "L'entità target deve essere un interruttore, luce o ventilatore del dispositivo selezionato."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Configura Controllabile",
+        "description": "Scegli quale entità del dispositivo comanda questo controllabile.",
         "data": {
-          "name": "Nome",
           "target_entity": "Entità Target"
         }
       }
     },
     "error": {
-      "invalid_target": "L'entità target deve essere un interruttore, luce o ventilatore."
+      "invalid_target": "L'entità target deve essere un interruttore, luce o ventilatore del dispositivo selezionato."
     }
   }
 }
