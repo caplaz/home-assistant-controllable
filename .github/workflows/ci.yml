@@ -54,7 +54,17 @@ jobs:
               with:
                   python-version: "3.12"
 
+            # The HACS action downloads hacs.json without a token and reports a
+            # transient fetch failure as an invalid hacs.json, so retry once.
             - name: Validate HACS
+              id: hacs
+              uses: hacs/action@main
+              with:
+                  category: integration
+              continue-on-error: true
+
+            - name: Retry HACS validation
+              if: steps.hacs.outcome == 'failure'
               uses: hacs/action@main
               with:
                   category: integration
