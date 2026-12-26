@@ -6,26 +6,34 @@
         "description": "Eine steuerbare Entität konfigurieren",
         "data": {
           "name": "Name",
+          "target_device": "Zielgerät"
+        }
+      },
+      "entity": {
+        "title": "Zu steuernde Entität wählen",
+        "description": "Dieses Gerät hat mehr als einen Schalter, ein Licht oder einen Lüfter. Wähle aus, was diese steuerbare Entität schalten soll.",
+        "data": {
           "target_entity": "Zielentität"
         }
       }
     },
     "error": {
-      "invalid_target": "Die Zielentität muss ein Schalter, Licht oder Lüfter sein."
+      "invalid_device": "Das Gerät muss mindestens eine Schalter-, Licht- oder Lüfter-Entität haben.",
+      "invalid_target": "Die Zielentität muss ein Schalter, Licht oder Lüfter des gewählten Geräts sein."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Steuerbar konfigurieren",
+        "description": "Wähle, welche Entität des Geräts gesteuert wird.",
         "data": {
-          "name": "Name",
           "target_entity": "Zielentität"
         }
       }
     },
     "error": {
-      "invalid_target": "Die Zielentität muss ein Schalter, Licht oder Lüfter sein."
+      "invalid_target": "Die Zielentität muss ein Schalter, Licht oder Lüfter des gewählten Geräts sein."
     }
   }
 }

@@ -6,26 +6,34 @@
         "description": "Configure a controllable entity",
         "data": {
           "name": "Name",
+          "target_device": "Target Device"
+        }
+      },
+      "entity": {
+        "title": "Choose the entity to control",
+        "description": "This device has more than one switch, light, or fan. Pick the one this controllable should drive.",
+        "data": {
           "target_entity": "Target Entity"
         }
       }
     },
     "error": {
-      "invalid_target": "Target entity must be a switch, light, or fan."
+      "invalid_device": "The device must have at least one switch, light, or fan entity.",
+      "invalid_target": "Target entity must be a switch, light, or fan on the selected device."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Configure Controllable",
+        "description": "Choose which entity on the device this controllable drives.",
         "data": {
-          "name": "Name",
           "target_entity": "Target Entity"
         }
       }
     },
     "error": {
-      "invalid_target": "Target entity must be a switch, light, or fan."
+      "invalid_target": "Target entity must be a switch, light, or fan on the selected device."
     }
   }
 }

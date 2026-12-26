@@ -6,26 +6,34 @@
         "description": "Configurer une entité contrôlable",
         "data": {
           "name": "Nom",
+          "target_device": "Appareil Cible"
+        }
+      },
+      "entity": {
+        "title": "Choisir l'entité à contrôler",
+        "description": "Cet appareil a plusieurs interrupteurs, lumières ou ventilateurs. Choisissez celui que ce contrôlable doit piloter.",
+        "data": {
           "target_entity": "Entité Cible"
         }
       }
     },
     "error": {
-      "invalid_target": "L'entité cible doit être un interrupteur, une lumière ou un ventilateur."
+      "invalid_device": "L'appareil doit avoir au moins une entité interrupteur, lumière ou ventilateur.",
+      "invalid_target": "L'entité cible doit être un interrupteur, une lumière ou un ventilateur de l'appareil sélectionné."
     }
   },
   "options": {
     "step": {
       "init": {
         "title": "Configurer Contrôlable",
+        "description": "Choisissez quelle entité de l'appareil ce contrôlable pilote.",
         "data": {
-          "name": "Nom",
           "target_entity": "Entité Cible"
         }
       }
     },
     "error": {
-      "invalid_target": "L'entité cible doit être un interrupteur, une lumière ou un ventilateur."
+      "invalid_target": "L'entité cible doit être un interrupteur, une lumière ou un ventilateur de l'appareil sélectionné."
     }
   }
 }

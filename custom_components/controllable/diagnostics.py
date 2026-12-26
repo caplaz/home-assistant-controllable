@@ -17,6 +17,7 @@ async def async_get_config_entry_diagnostics(
         "config_entry": {
             "entry_id": config_entry.entry_id,
             "data": data,
+            "options": dict(config_entry.options),
         },
         "entities": [],
     }
